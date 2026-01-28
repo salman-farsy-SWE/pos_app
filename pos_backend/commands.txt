@@ -1,0 +1,8 @@
+docker-compose exec app node dist/prisma/seed.js
+docker-compose exec app npx prisma studio --browser none --hostname 0.0.0.0
+docker-compose exec app npx prisma migrate dev --name init
+docker-compose exec app npx prisma migrate deploy
+docker-compose exec app npm run prisma:seed
+docker-compose up -d --build
+docker-compose down -v --rmi all
+docker-compose down

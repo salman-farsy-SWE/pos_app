@@ -1,0 +1,51 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String   // bcrypt hashed password
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Product {
+  id             Int      @id @default(autoincrement())
+  name           String
+  sku            String   @unique
+  price          Decimal  @db.Decimal(10, 2)
+  stock_quantity Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([sku])
+  @@index([name])
+  @@map("products")
+}
+
+model Sale {
+  id            Int      @id @default(autoincrement())
+  user_email    String
+  product_name  String
+  product_sku   String
+  product_price Decimal  @db.Decimal(10, 2)
+  quantity      Int      @default(1)
+  total_amount  Decimal  @db.Decimal(10, 2)
+  createdAt     DateTime @default(now())
+
+  @@index([product_sku])
+  @@index([product_name])
+  @@index([user_email])
+  @@map("sales")
+}

@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pos_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pos_user
+      POSTGRES_PASSWORD: MyStr0ngP@ssw0rd!2026
+      POSTGRES_DB: pos_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - pos_network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U pos_user -d pos_db" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: pos_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - pos_network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pos_backend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+      - "5555:5555"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://pos_user:MyStr0ngP@ssw0rd!2026@postgres:5432/pos_db?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_CACHE_TTL: 18000
+      JWT_SECRET: ${JWT_SECRET:-aB9xK2mP7qL3nF8vW5tR4jH6gD1cY0sE9uZ8oI7pN6mL5kJ4hG3fD2sA1}
+      JWT_EXPIRES_IN: 24h
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - pos_network
+    volumes:
+      - ./prisma:/app/prisma
+    command: sh -c "npx prisma migrate deploy && node dist/prisma/seed.js && npm run start:prod"
+
+volumes:
+  postgres_data:
+  redis_data:
+
+
+networks:
+  pos_network:
+    driver: bridge
